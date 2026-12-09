@@ -11,7 +11,7 @@ COUNT_COLUMNS = {
     100: "n_100",
     500: "n_500",
 }
-SAMPLE_IMAGES_DIR = Path(__file__).resolve().parent / "sample_images"
+SAMPLE_IMAGES_DIR = "sample_images"
 COIN_ANSWERS_PATH = SAMPLE_IMAGES_DIR / "coins" / "answers.csv"
 
 
