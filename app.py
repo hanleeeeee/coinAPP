@@ -1,5 +1,8 @@
 import math
+import os
+from pathlib import Path, PurePath
 import time
+from typing import Mapping
 
 import streamlit as st
 from streamlit_image_coordinates import streamlit_image_coordinates
@@ -26,27 +29,60 @@ from diff_game import (
 
 
 _DIFF_GAME_TIME_LIMIT_SECONDS = 60
+_LOCAL_PHOTO_INPUT_ENV = "COIN_APP_ENABLE_LOCAL_PHOTO_INPUT"
 
+
+def is_local_photo_input_enabled(
+    env: Mapping[str, str] | None = None,
+    app_path: PurePath | None = None,
+) -> bool:
+    source_env = os.environ if env is None else env
+    effective_path = Path(__file__).resolve() if app_path is None else app_path
+    if effective_path.as_posix().startswith("/mount/src/"):
+        return False
+    if source_env.get("STREAMLIT_SHARING_MODE"):
+        return False
+    return source_env.get(_LOCAL_PHOTO_INPUT_ENV, "").strip().lower() in {
+        "1",
+        "true",
+    }
+
+
+local_photo_input_enabled = is_local_photo_input_enabled()
 
 st.set_page_config(page_title="한국 동전 인식", page_icon="🪙")
 
 st.title("한국 동전 인식")
-st.caption(
-    "업로드·촬영 이미지는 저장하지 않습니다. 원격 서버에서 사진을 처리하면 "
-    "사진이 해당 서버로 전송되므로, 사진 전송 금지 조건을 지키려면 앱을 로컬에서 실행하세요."
-)
+if local_photo_input_enabled:
+    st.caption(
+        "로컬 실행 모드: 업로드·촬영 이미지는 처리 중 메모리에서만 사용하며 "
+        "저장하거나 외부로 전송하지 않습니다."
+    )
+else:
+    st.caption(
+        "합성 예제 전용 모드: 개인정보 보호를 위해 파일 업로드와 카메라 입력이 "
+        "비활성화되어 있습니다. 사용자 사진은 로컬 실행에서만 처리하세요."
+    )
 coin_tab, diff_tab = st.tabs(["동전 인식", "틀린 그림 찾기"])
 
 
-def render_coin_recognition() -> None:
+def render_coin_recognition(allow_local_photo_input: bool) -> None:
     st.write("사진에서 10원, 50원, 100원, 500원 동전을 찾아 합계를 계산합니다.")
     st.info("동전 후보의 색상과 상대 크기로 액면을 추정합니다. 확정할 수 없는 후보는 '?'로 표시합니다.")
 
-    input_method = st.radio(
-        "사진 입력 방법",
-        ("예제", "파일 업로드", "카메라"),
-        horizontal=True,
-    )
+    if allow_local_photo_input:
+        input_method = st.radio(
+            "사진 입력 방법",
+            ("예제", "파일 업로드", "카메라"),
+            horizontal=True,
+        )
+    else:
+        input_method = "예제"
+        st.caption(
+            "현재 모드에서는 저장소에 포함된 합성 예제만 사용할 수 있습니다. "
+            "로컬에서 파일 업로드·카메라를 쓰려면 "
+            f"`{_LOCAL_PHOTO_INPUT_ENV}=1` 환경변수로 실행하세요."
+        )
     if input_method == "예제":
         example_directory = SAMPLE_IMAGES_DIR / "coins"
         example_images = sorted(example_directory.glob("coins_*.png"))
@@ -327,7 +363,7 @@ def _display_difference_pair(image_a: RgbImage, image_b: RgbImage) -> None:
 
 
 with coin_tab:
-    render_coin_recognition()
+    render_coin_recognition(local_photo_input_enabled)
 
 with diff_tab:
     render_difference_game()

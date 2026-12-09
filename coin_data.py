@@ -11,7 +11,19 @@ COUNT_COLUMNS = {
     100: "n_100",
     500: "n_500",
 }
-SAMPLE_IMAGES_DIR = Path(__file__).resolve().parent.parent / "sample_images"
+PROJECT_ROOT = Path(__file__).resolve().parent
+
+
+def resolve_sample_images_dir(project_root: Path = PROJECT_ROOT) -> Path:
+    bundled_dir = project_root / "sample_images"
+    if bundled_dir.is_dir():
+        return bundled_dir
+    if (project_root / "coins").is_dir() and (project_root / "diff").is_dir():
+        return project_root
+    return bundled_dir
+
+
+SAMPLE_IMAGES_DIR = resolve_sample_images_dir()
 COIN_ANSWERS_PATH = SAMPLE_IMAGES_DIR / "coins" / "answers.csv"
 
 
